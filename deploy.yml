@@ -1,0 +1,36 @@
+---
+- name: Deploy Kubernetes Assignment
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+
+    - name: Install NGINX Ingress Controller
+      command: >
+        helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx
+        --namespace ingress-nginx
+        --create-namespace
+
+    - name: Deploy Hello World Application
+      command: kubectl apply -f deployment.yml
+
+    - name: Deploy Service
+      command: kubectl apply -f service.yml
+
+    - name: Generate Self-Signed TLS Certificate
+      command: >
+        openssl req -x509 -nodes -days 365
+        -newkey rsa:2048
+        -keyout tls/tls.key
+        -out tls/tls.crt
+        -subj "/CN=hello.local"
+
+    - name: Create TLS Secret
+      command: >
+        kubectl create secret tls hello-tls
+        --cert=tls/tls.crt
+        --key=tls/tls.key
+
+    - name: Deploy Ingress
+      command: kubectl apply -f ingress.yml
